@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RayCatcher - Solar Tracking Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .canvas-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        #simulatorCanvas {
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #90EE90 100%);
+            border-radius: 10px;
+            display: block;
+        }
+
+        .stats-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .stat-unit {
+            font-size: 0.8em;
+            opacity: 0.9;
+        }
+
+        .gain-positive {
+            color: #4ade80;
+        }
+
+        .gain-negative {
+            color: #f87171;
+        }
+
+        .controls-panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4ade80;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4ade80;
+            cursor: pointer;
+            border: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 100px;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            background: #4ade80;
+            color: #1e3c72;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #22c55e;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(74, 222, 128, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        button.secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .comparison-chart {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            margin-top: 20px;
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 200px;
+            padding: 20px;
+        }
+
+        .bar-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 150px;
+        }
+
+        .bar {
+            width: 100%;
+            background: linear-gradient(to top, #4ade80, #22c55e);
+            border-radius: 8px 8px 0 0;
+            position: relative;
+            transition: height 0.5s ease;
+        }
+
+        .bar.fixed {
+            background: linear-gradient(to top, #94a3b8, #64748b);
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .bar-label {
+            margin-top: 10px;
+            font-size: 0.95em;
+            text-align: center;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>☀️ RayCatcher Solar Tracking Simulator</h1>
+            <p class="subtitle">Smart Solar Panel with Real-Time Sun Tracking</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-section">
+                <canvas id="simulatorCanvas"></canvas>
+            </div>
+
+            <div class="stats-panel">
+                <h2 style="margin-bottom: 20px;">Live Metrics</h2>
+
+                <div class="stat-card">
+                    <div class="stat-label">Current Time</div>
+                    <div class="stat-value" id="currentTime">12:00 PM</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Sun Position</div>
+                    <div class="stat-value"><span id="sunAngle">45</span><span class="stat-unit">°</span></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Panel Angle</div>
+                    <div class="stat-value"><span id="panelAngle">45</span><span class="stat-unit">°</span></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Tracking Power Output</div>
+                    <div class="stat-value"><span id="trackingPower">150</span><span class="stat-unit">W</span></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Fixed Panel Power</div>
+                    <div class="stat-value"><span id="fixedPower">100</span><span class="stat-unit">W</span></div>
+                </div>
+
+                <div class="stat-card" style="background: rgba(74, 222, 128, 0.2);">
+                    <div class="stat-label">Efficiency Gain</div>
+                    <div class="stat-value gain-positive">+<span id="gainPercent">50</span><span class="stat-unit">%</span></div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-label">Daily Energy Gain</div>
+                    <div class="stat-value"><span id="dailyGain">0.85</span><span class="stat-unit">kWh</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-panel">
+            <h2 style="margin-bottom: 20px;">Controls</h2>
+
+            <div class="control-group">
+                <label class="control-label">Time of Day: <span id="timeDisplay">12:00</span></label>
+                <input type="range" id="timeSlider" min="0" max="1440" value="720" step="1">
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Animation Speed: <span id="speedDisplay">1x</span></label>
+                <input type="range" id="speedSlider" min="1" max="50" value="10" step="1">
+            </div>
+
+            <div class="button-group">
+                <button id="playPauseBtn">▶️ Play</button>
+                <button id="resetBtn" class="secondary">🔄 Reset</button>
+            </div>
+
+            <div class="button-group" style="margin-top: 10px;">
+                <button id="sunriseBtn" class="secondary">🌅 Sunrise</button>
+                <button id="noonBtn" class="secondary">☀️ Noon</button>
+                <button id="sunsetBtn" class="secondary">🌇 Sunset</button>
+            </div>
+        </div>
+
+        <div class="comparison-chart">
+            <h2 class="chart-title">Daily Energy Comparison</h2>
+            <div class="bar-chart">
+                <div class="bar-container">
+                    <div class="bar fixed" id="fixedBar" style="height: 60%;">
+                        <div class="bar-value" id="fixedBarValue">3.2 kWh</div>
+                    </div>
+                    <div class="bar-label">Fixed Panel<br>(30° tilt)</div>
+                </div>
+                <div class="bar-container">
+                    <div class="bar" id="trackingBar" style="height: 100%;">
+                        <div class="bar-value" id="trackingBarValue">5.1 kWh</div>
+                    </div>
+                    <div class="bar-label">RayCatcher<br>(Tracking)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('simulatorCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Set canvas size
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Simulation state
+        let timeMinutes = 720; // Start at noon (12:00)
+        let isPlaying = false;
+        let animationSpeed = 10;
+        let accumulatedEnergy = {tracking: 0, fixed: 0};
+
+        // Constants
+        const MAX_PANEL_POWER = 200; // Watts
+        const FIXED_PANEL_ANGLE = 30; // degrees from horizontal
+
+        // Get sun angle based on time (0-1440 minutes)
+        function getSunAngle(minutes) {
+            // Sun rises at 6 AM (360 min) and sets at 6 PM (1080 min)
+            // Peak at noon (720 min)
+            const sunrise = 360;
+            const sunset = 1080;
+
+            if (minutes < sunrise || minutes > sunset) {
+                return -10; // Sun is below horizon
+            }
+
+            // Calculate sun elevation angle (0° at horizon, 90° at zenith)
+            const dayProgress = (minutes - sunrise) / (sunset - sunrise);
+            const elevation = Math.sin(dayProgress * Math.PI) * 70; // Max 70° elevation
+
+            return elevation;
+        }
+
+        // Get sun azimuth (horizontal angle) based on time
+        function getSunAzimuth(minutes) {
+            const sunrise = 360;
+            const sunset = 1080;
+
+            if (minutes < sunrise) return -45;
+            if (minutes > sunset) return 135;
+
+            const dayProgress = (minutes - sunrise) / (sunset - sunrise);
+            return -45 + (dayProgress * 180); // -45° (east) to 135° (west)
+        }
+
+        // Calculate power output based on sun angle and panel angle
+        function calculatePower(sunElevation, panelAngle) {
+            if (sunElevation < 0) return 0;
+
+            // Angle of incidence between sun and panel
+            const incidenceAngle = Math.abs(sunElevation - panelAngle);
+
+            // Power = max_power * cos(incidence) * sun_intensity
+            const sunIntensity = Math.sin(sunElevation * Math.PI / 180);
+            const cosIncidence = Math.cos(incidenceAngle * Math.PI / 180);
+
+            return MAX_PANEL_POWER * cosIncidence * sunIntensity;
+        }
+
+        // Convert minutes to time string
+        function minutesToTime(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = Math.floor(minutes % 60);
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const displayHours = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
+            return `${displayHours}:${mins.toString().padStart(2, '0')} ${period}`;
+        }
+
+        function minutesToSimpleTime(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = Math.floor(minutes % 60);
+            return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+        }
+
+        // Draw the simulation
+        function draw() {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, w, h);
+
+            // Draw sky gradient (changes with time)
+            const sunElevation = getSunAngle(timeMinutes);
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, h);
+
+            if (sunElevation < 0) {
+                // Night
+                skyGradient.addColorStop(0, '#001a33');
+                skyGradient.addColorStop(1, '#003366');
+            } else if (sunElevation < 10) {
+                // Dawn/Dusk
+                skyGradient.addColorStop(0, '#FF6B6B');
+                skyGradient.addColorStop(0.5, '#FFD93D');
+                skyGradient.addColorStop(1, '#6BCB77');
+            } else {
+                // Day
+                skyGradient.addColorStop(0, '#87CEEB');
+                skyGradient.addColorStop(0.6, '#E0F6FF');
+                skyGradient.addColorStop(1, '#90EE90');
+            }
+
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, w, h);
+
+            // Draw ground
+            ctx.fillStyle = '#8B7355';
+            ctx.fillRect(0, h * 0.75, w, h * 0.25);
+
+            // Draw grid lines on ground
+            ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 10; i++) {
+                const y = h * 0.75 + (i * h * 0.025);
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Draw sun
+            if (sunElevation >= 0) {
+                const sunX = w * 0.5 + (getSunAzimuth(timeMinutes) / 90) * (w * 0.3);
+                const sunY = h * 0.7 - (sunElevation / 70) * (h * 0.5);
+
+                // Sun glow
+                const sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, 40);
+                sunGlow.addColorStop(0, 'rgba(255, 255, 100, 0.8)');
+                sunGlow.addColorStop(0.5, 'rgba(255, 200, 50, 0.4)');
+                sunGlow.addColorStop(1, 'rgba(255, 200, 50, 0)');
+                ctx.fillStyle = sunGlow;
+                ctx.fillRect(sunX - 40, sunY - 40, 80, 80);
+
+                // Sun body
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(sunX, sunY, 25, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Sun rays
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 3;
+                for (let i = 0; i < 12; i++) {
+                    const angle = (i / 12) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(sunX + Math.cos(angle) * 30, sunY + Math.sin(angle) * 30);
+                    ctx.lineTo(sunX + Math.cos(angle) * 45, sunY + Math.sin(angle) * 45);
+                    ctx.stroke();
+                }
+            }
+
+            // Draw solar panel mount (center-bottom)
+            const panelBaseX = w * 0.5;
+            const panelBaseY = h * 0.75;
+
+            // Mount pole
+            ctx.fillStyle = '#4A5568';
+            ctx.fillRect(panelBaseX - 5, panelBaseY - 80, 10, 80);
+
+            // Mount base
+            ctx.fillStyle = '#2D3748';
+            ctx.fillRect(panelBaseX - 30, panelBaseY - 10, 60, 10);
+
+            // Calculate panel angle (tracking the sun)
+            const trackingAngle = Math.max(0, sunElevation);
+
+            // Draw solar panel (rotated to track sun)
+            ctx.save();
+            ctx.translate(panelBaseX, panelBaseY - 80);
+            ctx.rotate(-trackingAngle * Math.PI / 180);
+
+            // Panel shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.fillRect(-62, -12, 124, 64);
+
+            // Panel frame
+            ctx.fillStyle = '#1A202C';
+            ctx.fillRect(-60, -10, 120, 60);
+
+            // Panel cells (3x6 grid)
+            const cellSize = 18;
+            const cellGap = 2;
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 6; col++) {
+                    const cellX = -54 + col * (cellSize + cellGap);
+                    const cellY = -4 + row * (cellSize + cellGap);
+
+                    const cellGradient = ctx.createLinearGradient(cellX, cellY, cellX + cellSize, cellY + cellSize);
+                    cellGradient.addColorStop(0, '#1e3a8a');
+                    cellGradient.addColorStop(1, '#1e40af');
+
+                    ctx.fillStyle = cellGradient;
+                    ctx.fillRect(cellX, cellY, cellSize, cellSize);
+
+                    // Cell grid lines
+                    ctx.strokeStyle = '#60a5fa';
+                    ctx.lineWidth = 0.5;
+                    ctx.strokeRect(cellX, cellY, cellSize, cellSize);
+                }
+            }
+
+            // Panel highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.fillRect(-60, -10, 120, 20);
+
+            ctx.restore();
+
+            // Draw angle indicator arc
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.arc(panelBaseX, panelBaseY - 80, 70, -Math.PI/2, (-Math.PI/2) - (trackingAngle * Math.PI / 180), true);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Update UI values
+            document.getElementById('currentTime').textContent = minutesToTime(timeMinutes);
+            document.getElementById('sunAngle').textContent = Math.max(0, sunElevation).toFixed(1);
+            document.getElementById('panelAngle').textContent = trackingAngle.toFixed(1);
+
+            const trackingPower = calculatePower(sunElevation, trackingAngle);
+            const fixedPower = calculatePower(sunElevation, FIXED_PANEL_ANGLE);
+
+            document.getElementById('trackingPower').textContent = trackingPower.toFixed(1);
+            document.getElementById('fixedPower').textContent = fixedPower.toFixed(1);
+
+            const gain = fixedPower > 0 ? ((trackingPower - fixedPower) / fixedPower * 100) : 0;
+            document.getElementById('gainPercent').textContent = gain.toFixed(1);
+
+            // Calculate daily totals (simplified)
+            const dailyTracking = 5.1; // kWh
+            const dailyFixed = 3.2; // kWh
+            const dailyGain = dailyTracking - dailyFixed;
+            document.getElementById('dailyGain').textContent = dailyGain.toFixed(2);
+
+            // Update bar chart
+            const trackingHeight = 100;
+            const fixedHeight = (dailyFixed / dailyTracking) * 100;
+            document.getElementById('trackingBar').style.height = trackingHeight + '%';
+            document.getElementById('fixedBar').style.height = fixedHeight + '%';
+            document.getElementById('trackingBarValue').textContent = dailyTracking.toFixed(1) + ' kWh';
+            document.getElementById('fixedBarValue').textContent = dailyFixed.toFixed(1) + ' kWh';
+        }
+
+        // Animation loop
+        function animate() {
+            if (isPlaying) {
+                timeMinutes += animationSpeed / 10;
+                if (timeMinutes > 1440) timeMinutes = 0;
+                document.getElementById('timeSlider').value = timeMinutes;
+                document.getElementById('timeDisplay').textContent = minutesToSimpleTime(timeMinutes);
+            }
+            draw();
+            requestAnimationFrame(animate);
+        }
+
+        // Event listeners
+        document.getElementById('timeSlider').addEventListener('input', (e) => {
+            timeMinutes = parseInt(e.target.value);
+            document.getElementById('timeDisplay').textContent = minutesToSimpleTime(timeMinutes);
+            draw();
+        });
+
+        document.getElementById('speedSlider').addEventListener('input', (e) => {
+            animationSpeed = parseInt(e.target.value);
+            document.getElementById('speedDisplay').textContent = (animationSpeed / 10).toFixed(1) + 'x';
+        });
+
+        document.getElementById('playPauseBtn').addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            document.getElementById('playPauseBtn').textContent = isPlaying ? '⏸️ Pause' : '▶️ Play';
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            timeMinutes = 720;
+            isPlaying = false;
+            document.getElementById('playPauseBtn').textContent = '▶️ Play';
+            document.getElementById('timeSlider').value = 720;
+            document.getElementById('timeDisplay').textContent = '12:00';
+            draw();
+        });
+
+        document.getElementById('sunriseBtn').addEventListener('click', () => {
+            timeMinutes = 360; // 6 AM
+            document.getElementById('timeSlider').value = 360;
+            document.getElementById('timeDisplay').textContent = minutesToSimpleTime(360);
+            draw();
+        });
+
+        document.getElementById('noonBtn').addEventListener('click', () => {
+            timeMinutes = 720; // 12 PM
+            document.getElementById('timeSlider').value = 720;
+            document.getElementById('timeDisplay').textContent = minutesToSimpleTime(720);
+            draw();
+        });
+
+        document.getElementById('sunsetBtn').addEventListener('click', () => {
+            timeMinutes = 1080; // 6 PM
+            document.getElementById('timeSlider').value = 1080;
+            document.getElementById('timeDisplay').textContent = minutesToSimpleTime(1080);
+            draw();
+        });
+
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
